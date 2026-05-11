@@ -2,9 +2,23 @@
  * バックエンド API との通信を行うモジュール
  */
 
+import { getIdToken } from "./auth";
+
 // API Gateway のエンドポイント URL
 // 環境変数 NEXT_PUBLIC_API_URL で設定する
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
+
+/** 認証ヘッダーを生成する（認証が必要なリクエスト用） */
+function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  const token = getIdToken();
+  if (token) {
+    headers["Authorization"] = token;
+  }
+  return headers;
+}
 
 /** Question type */
 export type Question = {
@@ -31,7 +45,9 @@ export type QuestionDetail = Question & {
 
 /** 質問一覧を取得する */
 export async function getQuestions(): Promise<Question[]> {
-  const res = await fetch(`${API_BASE_URL}/questions`);
+  const res = await fetch(`${API_BASE_URL}/questions`, {
+    headers: getAuthHeaders(),
+  });
   if (!res.ok) {
     throw new Error("質問一覧の取得に失敗しました");
   }
@@ -40,7 +56,9 @@ export async function getQuestions(): Promise<Question[]> {
 
 /** 質問詳細と回答一覧を取得する */
 export async function getQuestion(questionId: string): Promise<QuestionDetail> {
-  const res = await fetch(`${API_BASE_URL}/questions/${questionId}`);
+  const res = await fetch(`${API_BASE_URL}/questions/${questionId}`, {
+    headers: getAuthHeaders(),
+  });
   if (!res.ok) {
     throw new Error("質問詳細の取得に失敗しました");
   }
@@ -56,7 +74,7 @@ export async function postAnswer(
 ): Promise<void> {
   const res = await fetch(`${API_BASE_URL}/questions/${questionId}/answers`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       answer_text: answerText,
       answerer_name: answererName,
@@ -75,7 +93,7 @@ export async function postQuestion(
 ): Promise<void> {
   const res = await fetch(`${API_BASE_URL}/questions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       question_text: questionText,
       questioner_name: questionerName,
